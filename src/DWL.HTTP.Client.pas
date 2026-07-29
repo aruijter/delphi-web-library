@@ -95,7 +95,7 @@ type
     /// </summary>
     property Password: string read GetPassword write SetPassword;
     /// <summary>
-    ///   The applicable timout if the request is executed, default 1000ms
+    ///   The applicable timout if the request is executed, default 30000ms
     /// </summary>
     property TimeOut: cardinal read GetTimeOut write SetTimeOut;
     /// <summary>
@@ -253,7 +253,7 @@ constructor TdwlHTTPRequest.Create;
 begin
   inherited Create;
   FMethod := HTTP_METHOD_GET;
-  FTimeOut := 1000;
+  FTimeOut := 30000;
   FHeaderKeys := TStringList.Create;
   FHeaderKeys.CaseSensitive := false;
   FHeaderValues := TStringList.Create;
