@@ -110,13 +110,15 @@ type
     class function NumberOfLogicalProcessors: cardinal; static;
     class function GetMemoryWorkingSetSize: UInt64; static;
     class function GetMemoryManagerSize: UInt64; static;
+    class function GetProcessCountByName(const ExeNameWithoutPath: string): cardinal; static;
   end;
 
 implementation
 
 uses
   System.SysUtils, Winapi.ShellAPI, Winapi.ShLwApi,
-  Winapi.ActiveX, Winapi.PsAPI, System.StrUtils, Winapi.WinSock;
+  Winapi.ActiveX, Winapi.PsAPI, System.StrUtils, Winapi.WinSock,
+  System.Generics.Collections, Winapi.TlHelp32;
 
 { TdwlOS }
 
@@ -293,6 +295,25 @@ begin
   MemCounters.cb := SizeOf(MemCounters);
   GetProcessMemoryInfo(GetCurrentProcess, @MemCounters, SizeOf(MemCounters));
   Result := MemCounters.WorkingSetSize;
+end;
+
+class function TdwlOS.GetProcessCountByName(const ExeNameWithoutPath: string): cardinal;
+begin
+  Result := 0;
+  var Snapshot := CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+  if Snapshot = INVALID_HANDLE_VALUE then
+    RaiseLastOSError;
+  try
+    var ProcEntry: TProcessEntry32;
+    ProcEntry.dwSize := SizeOf(TProcessEntry32);
+    if Process32First(Snapshot, ProcEntry) then
+    repeat
+      if SameText(ProcEntry.szExeFile, ExeNameWithoutPath) then
+        inc(Result);
+    until not Process32Next(Snapshot, ProcEntry);
+  finally
+    CloseHandle(Snapshot);
+  end;
 end;
 
 class function TdwlOS.GetWindowsComputerName: string;
