@@ -44,6 +44,7 @@ type
   strict private
     class var FApplication_TempDir: string;
   public
+    class var Application_TempDir_Distinguisher: string;
     class destructor Destroy;
     class function Application_TempDir: string; static;
     class procedure Copy(const SourceDirectory, DestinationDirectory: string; Options: TdwlIOEnumOptions=[ioIncludeFiles, ioIncludeDirectories, ioRecurse]); static;
@@ -319,6 +320,8 @@ begin
   if FApplication_TempDir='' then
   begin
     FApplication_TempDir := TPath.GetTempPath+TdwlFile.ExtractBareName(ParamStr(0));
+    if Application_TempDir_Distinguisher<>'' then
+      FApplication_TempDir := FApplication_TempDir+'\'+Application_TempDir_Distinguisher;
     ForceDirectories(FApplication_TempDir);
   end;
   Result := FApplication_TempDir;
