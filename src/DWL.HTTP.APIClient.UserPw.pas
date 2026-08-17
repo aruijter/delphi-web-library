@@ -7,9 +7,11 @@ uses
 
 type
   TdwlAPIUserNamePasswordAuthorizerCallBackAction = (acapwNone, acapwGetUserNamePassword, acapwGetRefreshtoken, acapwNewAccesstoken, acapwNewRefreshtoken, acapwInvalidateAuthorization);
-  TdwlAPIUserNamePasswordAuthorizerCallBackProc = procedure(var Username, Password, Token: string; Action: TdwlAPIUserNamePasswordAuthorizerCallBackAction; JSONResponse: TJSONValue) of object;
+  TdwlAPIUserNamePasswordAuthorizerCallBackProcMethod = procedure(var Username, Password, Token: string; Action: TdwlAPIUserNamePasswordAuthorizerCallBackAction; JSONResponse: TJSONValue) of object;
+  TdwlAPIUserNamePasswordAuthorizerCallBackProcStatic = procedure(var Username, Password, Token: string; Action: TdwlAPIUserNamePasswordAuthorizerCallBackAction; JSONResponse: TJSONValue);
 
-function New_UserPwAuthorizer(const Authorization_Endpoint: string; CallBackProc: TdwlAPIUserNamePasswordAuthorizerCallBackProc): IdwlAPIAuthorizer;
+function New_UserPwAuthorizer(const Authorization_Endpoint: string; CallBackProc: TdwlAPIUserNamePasswordAuthorizerCallBackProcMethod): IdwlAPIAuthorizer; overload;
+function New_UserPwAuthorizer(const Authorization_Endpoint: string; CallBackProc: TdwlAPIUserNamePasswordAuthorizerCallBackProcStatic): IdwlAPIAuthorizer; overload;
 
 implementation
 
@@ -20,20 +22,43 @@ uses
 type
   TdwlAPIUserNamePasswordAuthorizer = class(TdwlAPIAuthorizerWithRefreshToken)
   strict private
-    FCallBackProc: TdwlAPIUserNamePasswordAuthorizerCallBackProc;
     FAuthorization_Endpoint: string;
     procedure ParentCallBack(var Token: string; Action: TdwlAPIAuthorizerCallBackAction);
     procedure ProcessAccessTokenFromJSON(JsonVal: TJSONValue);
   protected
     procedure AcquireAccessToken; override;
     procedure AcquireRefreshtoken; override;
+    procedure CallBack(var Username, Password, Token: string; Action: TdwlAPIUserNamePasswordAuthorizerCallBackAction; JSONResponse: TJSONValue); virtual; abstract;
   public
-    constructor Create(const Authorization_Endpoint: string; CallbackProc: TdwlAPIUserNamePasswordAuthorizerCallBackProc);
+    constructor Create(const Authorization_Endpoint: string);
   end;
 
-function New_UserPwAuthorizer(const Authorization_Endpoint: string; CallBackProc: TdwlAPIUserNamePasswordAuthorizerCallBackProc): IdwlAPIAuthorizer;
+  TdwlAPIUserNamePasswordAuthorizer_Method = class(TdwlAPIUserNamePasswordAuthorizer)
+  strict private
+    FCallBackProc: TdwlAPIUserNamePasswordAuthorizerCallBackProcMethod;
+  protected
+    procedure CallBack(var Username, Password, Token: string; Action: TdwlAPIUserNamePasswordAuthorizerCallBackAction; JSONResponse: TJSONValue); override;
+  public
+    constructor Create(const Authorization_Endpoint: string; CallbackProc: TdwlAPIUserNamePasswordAuthorizerCallBackProcMethod);
+  end;
+
+  TdwlAPIUserNamePasswordAuthorizer_Static = class(TdwlAPIUserNamePasswordAuthorizer)
+  strict private
+    FCallBackProc: TdwlAPIUserNamePasswordAuthorizerCallBackProcStatic;
+  protected
+    procedure CallBack(var Username, Password, Token: string; Action: TdwlAPIUserNamePasswordAuthorizerCallBackAction; JSONResponse: TJSONValue); override;
+  public
+    constructor Create(const Authorization_Endpoint: string; CallbackProc: TdwlAPIUserNamePasswordAuthorizerCallBackProcStatic);
+  end;
+
+function New_UserPwAuthorizer(const Authorization_Endpoint: string; CallBackProc: TdwlAPIUserNamePasswordAuthorizerCallBackProcMethod): IdwlAPIAuthorizer;
 begin
-  Result := TdwlAPIUserNamePasswordAuthorizer.Create(Authorization_Endpoint, CallBackproc);
+  Result := TdwlAPIUserNamePasswordAuthorizer_Method.Create(Authorization_Endpoint, CallBackproc);
+end;
+
+function New_UserPwAuthorizer(const Authorization_Endpoint: string; CallBackProc: TdwlAPIUserNamePasswordAuthorizerCallBackProcStatic): IdwlAPIAuthorizer;
+begin
+  Result := TdwlAPIUserNamePasswordAuthorizer_Static.Create(Authorization_Endpoint, CallBackproc);
 end;
 
 { TdwlAPIUserNamePasswordAuthorizer }
@@ -45,7 +70,7 @@ begin
   if Assigned(FCallBackProc) then
   begin
     var Dummy: string;
-    FCallBackProc(Username, Password, Dummy, acapwGetUserNamePassword, nil);
+    CallBack(Username, Password, Dummy, acapwGetUserNamePassword, nil);
   end;
   if Username<>'' then
   begin
@@ -104,10 +129,9 @@ begin
   end;
 end;
 
-constructor TdwlAPIUserNamePasswordAuthorizer.Create(const Authorization_Endpoint: string; CallbackProc: TdwlAPIUserNamePasswordAuthorizerCallBackProc);
+constructor TdwlAPIUserNamePasswordAuthorizer.Create(const Authorization_Endpoint: string);
 begin
   inherited Create(ParentCallBack);
-  FCallBackProc := CallbackProc;
   FAuthorization_Endpoint := Authorization_Endpoint;
 end;
 
@@ -119,11 +143,8 @@ begin
     acaNewRefreshtoken: NewAction := acapwNewRefreshtoken;
     acaInvalidateAuthorization: NewAction := acapwInvalidateAuthorization;
   end;
-  if Assigned(FCallBackProc) then
-  begin
-    var Dummy: string;
-    FCallBackProc(Dummy, Dummy, Token, NewAction, nil);
-  end;
+  var Dummy: string;
+  CallBack(Dummy, Dummy, Token, NewAction, nil);
 end;
 
 procedure TdwlAPIUserNamePasswordAuthorizer.ProcessAccessTokenFromJSON(JsonVal: TJSONValue);
@@ -136,13 +157,36 @@ begin
     begin
       ExpireTick := GetTickCount64+ExpireTick*1000;
       NewAccessToken(Acc_Token, ExpireTick);
-      if Assigned(FCallBackProc) then
-      begin
-        var Dummy: string;
-        FCallBackProc(Dummy, Dummy, Acc_Token, acapwNewAccesstoken, JsonVal);
-      end;
+      var Dummy: string;
+      CallBack(Dummy, Dummy, Acc_Token, acapwNewAccesstoken, JsonVal);
     end;
   end;
+end;
+
+{ TdwlAPIUserNamePasswordAuthorizer_Method }
+
+procedure TdwlAPIUserNamePasswordAuthorizer_Method.CallBack(var Username, Password, Token: string; Action: TdwlAPIUserNamePasswordAuthorizerCallBackAction; JSONResponse: TJSONValue);
+begin
+  FCallBackProc(UserName, Password, Token, Action, JSONResponse);
+end;
+
+constructor TdwlAPIUserNamePasswordAuthorizer_Method.Create(const Authorization_Endpoint: string; CallbackProc: TdwlAPIUserNamePasswordAuthorizerCallBackProcMethod);
+begin
+  inherited Create(Authorization_Endpoint);
+  FCallBackProc := CallbackProc;
+end;
+
+{ TdwlAPIUserNamePasswordAuthorizer_Static }
+
+procedure TdwlAPIUserNamePasswordAuthorizer_Static.CallBack(var Username, Password, Token: string; Action: TdwlAPIUserNamePasswordAuthorizerCallBackAction; JSONResponse: TJSONValue);
+begin
+  FCallBackProc(UserName, Password, Token, Action, JSONResponse);
+end;
+
+constructor TdwlAPIUserNamePasswordAuthorizer_Static.Create(const Authorization_Endpoint: string; CallbackProc: TdwlAPIUserNamePasswordAuthorizerCallBackProcStatic);
+begin
+  inherited Create(Authorization_Endpoint);
+  FCallBackProc := CallbackProc;
 end;
 
 end.

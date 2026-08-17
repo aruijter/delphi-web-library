@@ -3,24 +3,10 @@
 interface
 
 uses
-  Vcl.Forms, Vcl.Controls, Vcl.StdCtrls, System.Classes, Vcl.ExtCtrls,
-  DWL.Params, DWL.HTTP.APIClient, DWL.HTTP.APIClient.UserPw, System.JSON,
-  Vcl.AppEvnts, System.Generics.Collections, Winapi.Windows, Winapi.Messages,
-  System.Actions, Vcl.ActnList, Vcl.Grids, Vcl.Dialogs;
+  Vcl.Forms, Vcl.Dialogs, System.Classes, System.Actions, Vcl.ActnList,
+  Vcl.AppEvnts, Vcl.Controls, Vcl.StdCtrls, Vcl.ExtCtrls, DiscoAgent.Types;
 
 type
-  TRelease = record
-    Id: integer;
-    PackageName: string;
-    Version: string;
-    ReleaseMoment: TDateTime;
-    Kind: byte;
-    FileExtension: string;
-  end;
-
-  TReleases = class(TList<TRelease>)
-  end;
-
   TMainForm = class(TForm)
     pnlMain: TPanel;
     pnlLeft: TPanel;
@@ -68,13 +54,10 @@ type
     procedure aiDeleteUpdate(Sender: TObject);
   strict private
     FHaveBeenIdle: boolean;
-    FConfigParams: IdwlParams;
-    FApiSession: TdwlAPISession;
     FPackages: TStringList;
     FCurrentReleases: TReleases;
     FCurrentRelease: TRelease;
     procedure ClearPackages;
-    procedure GetUserNamePassword(var Username, Password, Token: string; Action: TdwlAPIUserNamePasswordAuthorizerCallBackAction; JSONResponse: TJSONValue);
     procedure LoadReleases;
     procedure UpdateShownPackage;
     procedure UpdateShownRelease;
@@ -92,28 +75,18 @@ var
 implementation
 
 uses
-  System.IOUtils, System.SysUtils, Winapi.WinInet,
-  DWL.HTTP.Consts, System.DateUtils, System.Generics.Defaults, System.StrUtils,
-  DWL.DisCo.Consts, DWL.IOUtils, DWL.Compression, Winapi.ShellAPI,
-  System.UITypes, System.NetEncoding;
+  System.StrUtils, DWL.DisCo.Consts, DiscoAgent.Main, System.SysUtils,
+  DWL.HTTP.Consts, System.IOUtils, System.DateUtils, Winapi.ShellAPI,
+  Winapi.Windows, System.NetEncoding, System.JSON, System.Generics.Defaults,
+  DWL.IOUtils, DWL.Compression, System.UITypes;
 
 {$R *.dfm}
-
-const
-  ParamAuth_Endpoint='auth_endpoint';
-  ParamDisco_Endpoint='disco_endpoint';
-  paramUsername='username';
-  paramPassword='password';
 
 procedure TMainForm.AfterConstruction;
 begin
   inherited AfterConstruction;
   FPackages := TStringlist.Create;
   FPackages.Sorted := true;
-  FConfigParams := New_Params;
-  FConfigParams.WriteJSON(TFile.ReadAllText(ChangeFileExt(ParamStr(0), '.config')));
-  FApiSession := TdwlAPISession.Create(FConfigParams.StrValue(paramDisCo_Endpoint),
-    New_UserPwAuthorizer(FConfigParams.StrValue(paramAuth_Endpoint), GetUsernamePassword));
 end;
 
 procedure TMainForm.aiDeleteExecute(Sender: TObject);
@@ -131,10 +104,10 @@ end;
 
 procedure TMainForm.aiDownloadExecute(Sender: TObject);
 begin
-  var Response := FApiSession.ExecuteApiRequest('download/package', HTTP_METHOD_GET, 'id='+FCurrentRelease.ID.ToString, true, false);
+  var Response := TMain.ApiSession.Request('download/package?id='+FCurrentRelease.ID.ToString, HTTP_METHOD_GET).Execute;
   SaveDialog.FileName := FCurrentRelease.PackageName+' '+FCurrentRelease.Version+'.'+FCurrentRelease.FileExtension;
   if SaveDialog.Execute then
-    TFile.WriteAllBytes(SaveDialog.FileName, Response.AsBytes);
+    TFile.WriteAllBytes(SaveDialog.FileName, Response.HTTPResponse.AsBytes);
 end;
 
 procedure TMainForm.aiSaveCSVExecute(Sender: TObject);
@@ -169,7 +142,6 @@ end;
 procedure TMainForm.BeforeDestruction;
 begin
   ClearPackages;
-  FApiSession.Free;
   FPackages.Free;
   inherited BeforeDestruction;
 end;
@@ -183,18 +155,9 @@ end;
 
 procedure TMainForm.DeleteCurrentRelease;
 begin
-  var Request := FApiSession.Request('release?packagename='+TNetEncoding.URL.Encode(FCurrentRelease.PackageName)+'&version='+TNetEncoding.URL.Encode(FCurrentRelease.Version), HTTP_METHOD_DELETE);
+  var Request := TMain.ApiSession.Request('release?packagename='+TNetEncoding.URL.Encode(FCurrentRelease.PackageName)+'&version='+TNetEncoding.URL.Encode(FCurrentRelease.Version), HTTP_METHOD_DELETE);
   var Response := Request.Execute;
   LoadReleases;
-end;
-
-procedure TMainForm.GetUserNamePassword(var Username, Password, Token: string; Action: TdwlAPIUserNamePasswordAuthorizerCallBackAction; JSONResponse: TJSONValue);
-begin
-  if Action=acapwGetUserNamePassword then
-  begin
-    UserName := FConfigParams.StrValue(paramUsername);
-    Password := FConfigParams.StrValue(paramPassword);
-  end;
 end;
 
 procedure TMainForm.lbPackagesClick(Sender: TObject);
@@ -213,7 +176,7 @@ begin
   if FCurrentReleases<>nil then
     CurrentPackagename := FCurrentReleases[0].PackageName;
   ClearPackages;
-  var Response := FApiSession.ExecuteJSONRequest('releases');
+  var Response := TMain.ApiSession.Request('releases').Execute;
   if not Response.Success then
     Exit;
   var JSONReleases := Response.JSON_Data.GetValue<TJSONArray>('releases');
@@ -395,7 +358,7 @@ begin
   end;
   // SENDING RELEASE
   try
-    var Request := FApiSession.Request('upload/package', HTTP_METHOD_POST);
+    var Request := TMain.ApiSession.Request('upload/package', HTTP_METHOD_POST);
     var Bytes := TFile.ReadAllBytes(FileName);
     Request.HTTPRequest.PostStream.Write(Bytes[0], Length(Bytes));
     Request.HTTPRequest.Header['packagename'] := FCurrentRelease.PackageName;

@@ -13,6 +13,7 @@ type
     class var
       FApiSession: IdwlAPISession;
   public
+    class property ApiSession: IdwlAPISession read FApiSession;
     class procedure Initialize(const Disco_BaseURL: string; Authorizer: IdwlAPIAuthorizer); virtual;
   end;
 

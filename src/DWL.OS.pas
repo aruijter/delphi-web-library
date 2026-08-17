@@ -5,7 +5,7 @@ unit DWL.OS;
 interface
 
 uses
-  Winapi.Windows, DWL.Classes, DWL.Imports.WbemScripting_TLB;
+  Winapi.Windows, DWL.Classes, DWL.Imports.WbemScripting_TLB, System.SysUtils;
 
 type
   /// <summary>
@@ -14,6 +14,7 @@ type
   TdwlOS = record
     class var
       FServices: ISWbemServices;
+      FMachine_Identification: string;
     /// <summary>
     ///   Executes a file within the windows environment. Basically a nice
     ///   wrapper around the Windows ShellExecute function
@@ -111,14 +112,20 @@ type
     class function GetMemoryWorkingSetSize: UInt64; static;
     class function GetMemoryManagerSize: UInt64; static;
     class function GetProcessCountByName(const ExeNameWithoutPath: string): cardinal; static;
+    class function Machine_Identification: string; static;
+    class function MachineSpecific_AESKey(const Pepper: string): TBytes; static;
+    class function VolumeSerialNumber(const VolumeName: string): longword; static;
   end;
 
 implementation
 
 uses
-  System.SysUtils, Winapi.ShellAPI, Winapi.ShLwApi,
+  Winapi.ShellAPI, Winapi.ShLwApi,
   Winapi.ActiveX, Winapi.PsAPI, System.StrUtils, Winapi.WinSock,
-  System.Generics.Collections, Winapi.TlHelp32;
+  System.Generics.Collections, Winapi.TlHelp32, DWL.Crypt;
+
+const
+  MACHINE_HASHKEY_STR = '34ea78aa55cdef925a55cfffbb73650e';
 
 { TdwlOS }
 
@@ -369,11 +376,48 @@ begin
   end;
 end;
 
+class function TdwlOS.MachineSpecific_AESKey(const Pepper: string): TBytes;
+begin
+  var Ident := TEncoding.UTF8.GetBytes(Pepper+Machine_Identification);
+  var HashKey: TBytes;
+  TdwlCrypt.AES_PrepareKeyFromHexStr(MACHINE_HASHKEY_STR, HashKey);
+  TdwlCrypt.AES_Encrypt(Ident, HashKey);
+  var MachineHash: TBytes;
+  if not TdwlCrypt.TryMD5(Ident, MachineHash) then
+    raise Exception.Create('Error Calculating MD5');
+  if not TdwlCrypt.AES_PrepareKey(MachineHash, Result) then
+    raise Exception.Create('Error Preparing Key');
+end;
+
+class function TdwlOS.Machine_Identification: string;
+begin
+  if FMachine_Identification='' then
+  begin
+    FMachine_Identification :=
+      WMI_Value('Win32_Baseboard', 'Manufacturer')+#13#10+
+      WMI_Value('Win32_Baseboard', 'Product')+#13#10+
+      WMI_Value('Win32_Baseboard', 'SerialNumber')+#13#10+
+      WMI_Value('Win32_Processor', 'Name')+#13#10+
+      WMI_Value('Win32_BIOS', 'Manufacturer')+#13#10+
+      VolumeSerialNumber('C:\').ToString;
+  end;
+  Result := FMachine_Identification;
+end;
+
 class function TdwlOS.NumberOfLogicalProcessors: cardinal;
 begin
   var SystemInfo: _SYSTEM_INFO;
   GetSystemInfo(SystemInfo);
   Result := SystemInfo.dwNumberOfProcessors;
+end;
+
+class function TdwlOS.VolumeSerialNumber(const VolumeName: string): longword;
+begin
+  var lpvolumename: array[0..1024] of char;
+  var lpfilesystemname: array[0..1024] of char;
+  var lpmaximumcomponentlength: cardinal;
+  var lpfilesystemflags: cardinal;
+  GetVolumeInformation(PWideChar(VolumeName), lpvolumename, 1024, @Result, lpmaximumcomponentlength, lpfilesystemflags, lpfilesystemname, 1024);
 end;
 
 class function TdwlOS.WMI_Value(const Win32Class, Win32Property: string): string;
