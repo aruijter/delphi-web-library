@@ -134,8 +134,12 @@ begin
   begin
     FHaveBeenIdle := true;
     LoadReleases;
-    if ParamCount>0 then
-      UploadFromCommandLine(ParamStr(1).DeQuotedString);
+    if (ParamCount>0) then
+    begin
+      var FileToProcess := ParamStr(1).DeQuotedString;
+      if FileToProcess.Contains('\') then
+        UploadFromCommandLine(FileToProcess);
+    end;
   end;
 end;
 

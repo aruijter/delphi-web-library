@@ -40,8 +40,7 @@ begin
   inherited;
 end;
 
-class procedure TdwlDisCoUIClient.Initialize(const Disco_BaseURL: string;
-  Authorizer: IdwlAPIAuthorizer);
+class procedure TdwlDisCoUIClient.Initialize(const Disco_BaseURL: string; Authorizer: IdwlAPIAuthorizer);
 begin
   inherited Initialize(Disco_BaseURL, Authorizer);
   FProgressObject.Free;

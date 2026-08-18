@@ -11,9 +11,11 @@ type
   TdwlDisCo = class abstract
   private
     class var
+      FAuthorizer: IdwlAPIAuthorizer;
       FApiSession: IdwlAPISession;
   public
     class property ApiSession: IdwlAPISession read FApiSession;
+    class property Authorizer: IdwlAPIAuthorizer read FAuthorizer;
     class procedure Initialize(const Disco_BaseURL: string; Authorizer: IdwlAPIAuthorizer); virtual;
   end;
 
@@ -54,13 +56,14 @@ uses
   DWL.HTTP.Consts, DWL.IOUtils, System.SysUtils, System.JSON, System.IOUtils,
   Winapi.WinInet, System.Classes, DWL.Compression, DWL.DisCo.Consts,
   System.Math, DWL.OS, sevenzip, DWL.Params.Utils, DWL.Params.Consts,
-  System.StrUtils, System.NetEncoding;
+  System.StrUtils, System.NetEncoding, DWL.Application;
 
 
 { TdwlDisCo }
 
 class procedure TdwlDisCo.Initialize(const Disco_BaseURL: string; Authorizer: IdwlAPIAuthorizer);
 begin
+  FAuthorizer := Authorizer;
   FApiSession := New_APISession(Disco_BaseURL, Authorizer);
 end;
 
@@ -101,6 +104,7 @@ begin
   for var i := 1 to ParamCount do
     Parm := Parm+' '+ParamStr(i);
   TdwlOS.ExecuteFile(CoconFn, '"'+TempExeFn+'" "'+ParamStr(0)+'" '+Parm);
+  TdwlApplication.GoDown;
   Result := true;
 end;
 

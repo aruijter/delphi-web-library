@@ -10,10 +10,10 @@ type
   strict private
     class var
       FParams: IdwlParams;
-    class constructor Create;
     class procedure GetUserNamePassword(var Username, Password, Token: string; Action: TdwlAPIUserNamePasswordAuthorizerCallBackAction; JSONResponse: TJSONValue); static;
     class function GetApiSession: IdwlAPISession; static;
   public
+    class constructor Create;
     class property ApiSession: IdwlAPISession read GetApiSession;
     class property Params: IdwlParams read FParams;
   end;
@@ -28,6 +28,7 @@ uses
 
 class constructor TMain.Create;
 begin
+  inherited;
   // Initialize Parameters
   FParams := New_Params;
   var ConfigFileName := ChangeFileExt(ParamStr(0), '.config');
@@ -44,7 +45,6 @@ begin
   TdwlDisCoUIClient.Initialize(Params.StrValue(Param_DisCo_Endpoint), Authorizer);
   TdwlDisCoUIClient.CheckDLL_OpenSSL3;
   TdwlDisCoUIClient.CheckApplicationUpdate;
-
 end;
 
 class function TMain.GetApiSession: IdwlAPISession;

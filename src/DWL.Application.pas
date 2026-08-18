@@ -10,10 +10,13 @@ type
   strict private
     class var FOwnedObjects: TList<TObject>;
     class var FFinalProcs: TList<TProcedure>;
+    class var FGoingDown: boolean;
   public
+    class property GoingDown: boolean read FGoingDown;
     class constructor Create;
     class destructor Destroy;
     class procedure Finalize; static;
+    class procedure GoDown; static;
     class procedure RegisterFinalExitProc(Proc: TProcedure); static;
     class procedure RegisterOwnedObject(OwnedObject: TObject); static;
   end;
@@ -21,7 +24,7 @@ type
 implementation
 
 uses
-  Vcl.Dialogs;
+  Vcl.Dialogs, Winapi.Windows;
 
 class constructor TdwlApplication.Create;
 begin
@@ -53,6 +56,13 @@ begin
       TProcedure(Proc);
     FreeAndNil(FFinalProcs);
   end;
+end;
+
+class procedure TdwlApplication.GoDown;
+begin
+  FGoingDown := true;
+  CallTerminateProcs;
+  PostQuitMessage(0);
 end;
 
 { TgsbApplication }
