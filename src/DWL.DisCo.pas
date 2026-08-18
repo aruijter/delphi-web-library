@@ -219,6 +219,7 @@ begin
   for var i := 1 to ParamCount do
     Parm := Parm+' '+ParamStr(i);
   TdwlOS.ExecuteFile(CoconFn, '"'+TempExeFn+'" "'+ParamStr(0)+'" '+Parm);
+  TdwlApplication.GoDown;
 end;
 
 class function TdwlDiscoClient.ConfigParams: IdwlParams;
