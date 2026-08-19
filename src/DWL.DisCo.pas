@@ -43,6 +43,7 @@ type
     class function AppName: string;
     class function CheckApplicationUpdate(ForceUpdate: boolean=false): boolean;
     class function CheckPreReleaseUpdate: TdwlResult;
+    class function Package_IsInstalled(const PackageName: string; const PackageDir: string=''): boolean;
     class function Package_IsLatestVersion(const PackageName: string; const PackageDir: string=''): boolean;
     class function CheckPackageUpdate(const PackageName: string; const PackageDir: string=''): boolean;
     class function ConfigParams: IdwlParams;
@@ -356,6 +357,15 @@ begin
     CommandLineParams.AssignTo(FConfigParams);
   except
   end;
+end;
+
+class function TdwlDiscoClient.Package_IsInstalled(const PackageName, PackageDir: string): boolean;
+begin
+  var Dir := PackageDir;
+  if Dir='' then
+    Dir := Packages_BaseDir+'\'+PackageName;
+  var FnVersion := Dir+'\version.info';
+  Result := FileExists(FnVersion);
 end;
 
 class function TdwlDiscoClient.Package_IsLatestVersion(const PackageName: string; const PackageDir: string=''): boolean;
