@@ -352,6 +352,8 @@ end;
 
 class procedure TdwlDirectory.Delete(const Directory: string; Options: TdwlIOEnumOptions=[ioIncludeFiles, ioIncludeDirectories, ioRecurse]);
 begin
+  if not DirectoryExists(Directory) then
+    Exit;
   Empty(Directory, Options);
   // Remove the Dir itself
   if ioRemoveReadOnly in Options then

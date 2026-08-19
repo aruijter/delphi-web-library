@@ -26,6 +26,7 @@ type
       FConfigParams: IdwlParams;
       FVersionParams: IdwlParams;
       FTempUpdateDir: string;
+      FPackages_BaseDir: string;
     class procedure EmptyTempUpdateDir;
     class procedure Init_Params;
     class function VersionParams: IdwlParams;
@@ -37,11 +38,13 @@ type
       FProgressBytesFunc: TdwlHTTPProgressEvent;
       FProgressMsgFunc: TdwlDiscoMsgFunc;
   public
+    class property Packages_BaseDir: string read FPackages_BaseDir write FPackages_BaseDir;
     class constructor Create;
     class function AppName: string;
     class function CheckApplicationUpdate(ForceUpdate: boolean=false): boolean;
     class function CheckPreReleaseUpdate: TdwlResult;
-    class function CheckPackageUpdate(const PackageName: string; const DestinationDir: string=''): boolean;
+    class function Package_IsLatestVersion(const PackageName: string; const PackageDir: string=''): boolean;
+    class function CheckPackageUpdate(const PackageName: string; const PackageDir: string=''): boolean;
     class function ConfigParams: IdwlParams;
     class function CheckDLL_7Z: boolean;
     class function CheckDLL_MySQL: boolean;
@@ -153,26 +156,18 @@ begin
   {$ENDIF}
 end;
 
-class function TdwlDiscoClient.CheckPackageUpdate(const PackageName: string; const DestinationDir: string=''): boolean;
+class function TdwlDiscoClient.CheckPackageUpdate(const PackageName: string; const PackageDir: string=''): boolean;
 begin
-  Result := false;
-  var DestDir := DestinationDir;
-  if DestDir='' then
-    DestDir := ExtractFilePath(ParamStr(0))+PackageName;
-  var FnVersion := DestDir+'\version.info';
-  var CurrentIsOk := FileExists(FnVersion);
-  if CurrentIsOk then // check current version
+  var Dir := PackageDir;
+  if Dir='' then
+    Dir := Packages_BaseDir+'\'+PackageName;
+  Result := not Package_IsLatestVersion(PackageName, Dir);
+  if Result then
   begin
-    var CurrentVersion := TdwlFileVersionInfo.CreateFromString(TFile.ReadAllText(FnVersion));
-    var ConfigVersion := TdwlFileVersionInfo.CreateFromString(TdwlDiscoClient.VersionParams.StrValue(PackageName));
-    CurrentIsOk := ConfigVersion.IsEmpty or CurrentVersion.IsEmpty or (CurrentVersion>=ConfigVersion);
+    if DirectoryExists(Dir) then
+      TDirectory.Delete(Dir, true);
+    Result := GetReleaseInDir(PackageName, Dir);
   end;
-  if CurrentIsOk then
-    Exit;
-  if DirectoryExists(DestDir) then
-    TDirectory.Delete(DestDir, true);
-  GetReleaseInDir(PackageName, DestDir);
-  Result := true;
 end;
 
 class function TdwlDiscoClient.CheckPreReleaseUpdate: TdwlResult;
@@ -233,6 +228,7 @@ class constructor TdwlDiscoClient.Create;
 begin
   inherited;
   FAppName := TdwlFile.ExtractBareName;
+  FPackages_BaseDir := ExtractFileDir(GetModuleName(HInstance));
 end;
 
 class procedure TdwlDiscoClient.EmptyTempUpdateDir;
@@ -359,6 +355,21 @@ begin
   try
     CommandLineParams.AssignTo(FConfigParams);
   except
+  end;
+end;
+
+class function TdwlDiscoClient.Package_IsLatestVersion(const PackageName: string; const PackageDir: string=''): boolean;
+begin
+  var Dir := PackageDir;
+  if Dir='' then
+    Dir := Packages_BaseDir+'\'+PackageName;
+  var FnVersion := Dir+'\version.info';
+  Result := FileExists(FnVersion);
+  if Result then // check current version
+  begin
+    var CurrentVersion := TdwlFileVersionInfo.CreateFromString(TFile.ReadAllText(FnVersion));
+    var ConfigVersion := TdwlFileVersionInfo.CreateFromString(TdwlDiscoClient.VersionParams.StrValue(PackageName));
+    Result := ConfigVersion.IsEmpty or CurrentVersion.IsEmpty or (CurrentVersion>=ConfigVersion);
   end;
 end;
 

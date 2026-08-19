@@ -60,6 +60,8 @@ end;
 
 class procedure TdwlApplication.GoDown;
 begin
+  if GoingDown then
+    Exit;
   FGoingDown := true;
   CallTerminateProcs;
   PostQuitMessage(0);
