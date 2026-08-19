@@ -51,7 +51,7 @@ type
     class procedure Delete(const Directory: string; Options: TdwlIOEnumOptions=[ioIncludeFiles, ioIncludeDirectories, ioRecurse]); static;
     class procedure Empty(const Directory: string; Options: TdwlIOEnumOptions=[ioIncludeFiles, ioIncludeDirectories, ioRecurse]); static;
     class procedure Move(const FromDirectory, ToDirectory: string; Options: TdwlIOEnumOptions=[ioIncludeFiles, ioIncludeDirectories, ioRecurse]); static;
-    class function Enumerator(const Directory: string; Options: TdwlIOEnumOptions=[ioIncludeFiles]; const FileMask: string='*.*'): IdwlDirectoryEnumerator; static;
+    class function Enumerator(const Directory: string; Options: TdwlIOEnumOptions=[ioIncludeFiles]; const FileMask: string='*'): IdwlDirectoryEnumerator; static;
   end;
 
   TdwlFileVersionInfo = record
@@ -378,8 +378,10 @@ begin
       TdwlFile.SetReadOnlyFlag(ENum.Current.FullPathName, false);
     if ENum.Current.IsDirectory then
     begin
+      if ioRecurse in Options then
+        Empty(ENum.Current.FullPathName, Options);
       if not RemoveDirectory(PChar(ENum.Current.FullPathName)) then
-        raise Exception.Create('Error deleting directory '+ENum.Current.FullPathName+' : '+SysErrorMessage(GetLastError));
+        raise Exception.Create('Error deleting directcory '+Directory+' : '+SysErrorMessage(GetLastError));
     end
     else
     begin
@@ -389,7 +391,7 @@ begin
   end;
 end;
 
-class function TdwlDirectory.Enumerator(const Directory: string; Options: TdwlIOEnumOptions=[ioIncludeFiles]; const FileMask: string='*.*'): IdwlDirectoryEnumerator;
+class function TdwlDirectory.Enumerator(const Directory: string; Options: TdwlIOEnumOptions=[ioIncludeFiles]; const FileMask: string='*'): IdwlDirectoryEnumerator;
 begin
   Result := TdwlDirectoryEnumerator.Create(Directory, Options, FileMask);
 end;
@@ -444,12 +446,11 @@ begin
     TDirEnum.Close(FDirEnum);
   inherited Destroy;
 end;
-
 function TdwlDirectoryEnumerator.UnfilteredMoveNext: boolean;
 begin
   if FDirEnum.hFind=0 then  // not initialized, initialize and find first file
   begin
-    var hFind := FindFirstFile(PChar(FDirEnum.Directory+'\*.*'), FDirEnum.FindData);
+    var hFind := FindFirstFile(PChar(FDirEnum.Directory+'\*'), FDirEnum.FindData);
     if hFind=INVALID_HANDLE_VALUE  then
     begin
       var Err := GetLastError;
@@ -563,8 +564,8 @@ class function TDirEnum.Open(const BaseDirectory, RelativeDirectory: string): PD
 begin
   New(Result);
   Result.hFind := 0;
-  Result. BaseDirectory := BaseDirectory;
-  Result. RelativeDirectory := RelativeDirectory;
+  Result.BaseDirectory := BaseDirectory;
+  Result.RelativeDirectory := RelativeDirectory;
   Result.Parent := nil;
 end;
 
