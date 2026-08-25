@@ -1216,14 +1216,14 @@ begin
     ABind.length := @DataSize;
     ABind.is_null := @IsNull;
     if mysql_stmt_fetch_column(FStmt, ABind, AIdx, 0)<>0 then
-      raise Exception.Create('DB Error');
+      raise Exception.Create('DB Error 1 in GetUUID');
     if ABind.length^<>16 then
       raise Exception.Create('UUID Binaries must be 16 bytes long');
     ABind.buffer_length := ABind.length^;
     ABind.buffer := @Result;
     // and get result
     if mysql_stmt_fetch_column(FStmt, ABind, AIdx, 0)<>0 then
-      raise Exception.Create('DB Error');
+      raise Exception.Create('DB Error 2 in GetUUID');
   finally
     FreeMem(ABind);
   end;
@@ -1278,7 +1278,7 @@ begin
     ABind.length := @DataSize;
     ABind.is_null := @IsNull;
     if mysql_stmt_fetch_column(AStmt, ABind, AIdx, 0)<>0 then
-      raise Exception.Create('DB Error');
+      raise Exception.Create('DB Error 1 in GetData_BlobRef');
     var MemoryOwnerShipTaken := false;
     try
       if ABind.length^>0 then
@@ -1288,7 +1288,7 @@ begin
         GetMem(ABind.buffer,  ABind.buffer_length);
         // and get result
          if mysql_stmt_fetch_column(AStmt, ABind, AIdx, 0)<>0 then
-            raise Exception.Create('DB Error');
+            raise Exception.Create('DB Error 2 in GetData_BlobRef');
       end;
       cbUseBlob(ABind.buffer, aBind.buffer_length, MemoryOwnerShipTaken);
     finally
@@ -1313,7 +1313,7 @@ begin
     ABind.is_null := @IsNull;
     ABind.is_unsigned := true;
     if mysql_stmt_fetch_column(AStmt, ABind, AIdx, 0)<>0 then
-      raise Exception.Create('DB Error');
+      raise Exception.Create('DB Error in GetData_Cardinal');
   finally
     FreeMem(ABind);
   end;
@@ -1331,7 +1331,7 @@ begin
     ABind.buffer := @DateTimeBuffer;
     ABind.is_null := @IsNull;
     if mysql_stmt_fetch_column(AStmt, ABind, AIdx, 0)<>0 then
-      raise Exception.Create('DB Error');
+      raise Exception.Create('DB Error in GetData_DateTime');
   finally
     FreeMem(ABind);
   end;
@@ -1350,7 +1350,7 @@ begin
     ABind.buffer := @Result;
     ABind.is_null := @IsNull;
     if mysql_stmt_fetch_column(AStmt, ABind, AIdx, 0)<>0 then
-      raise Exception.Create('DB Error');
+      raise Exception.Create('DB Error in GetData_Double');
   finally
     FreeMem(ABind);
   end;
@@ -1368,7 +1368,7 @@ begin
     ABind.buffer := @Result;
     ABind.is_null := @IsNull;
     if mysql_stmt_fetch_column(AStmt, ABind, AIdx, 0)<>0 then
-      raise Exception.Create('DB Error');
+      raise Exception.Create('DB Error in GetData_Int64');
   finally
     FreeMem(ABind);
   end;
@@ -1386,7 +1386,7 @@ begin
     ABind.buffer := @Result;
     ABind.is_null := @IsNull;
     if mysql_stmt_fetch_column(AStmt, ABind, AIdx, 0)<>0 then
-      raise Exception.Create('DB Error');
+      raise Exception.Create('DB Error in GetData_Integer');
   finally
     FreeMem(ABind);
   end;
@@ -1407,7 +1407,7 @@ begin
     ABind.length := @DataSize;
     ABind.is_null := @IsNull;
     if mysql_stmt_fetch_column(AStmt, ABind, AIdx, 0)<>0 then
-      raise Exception.Create('DB Error');
+      raise Exception.Create('DB Error 1 in GetData-String');
     if ABind.length^=0 then
       Result := ''
     else
@@ -1418,7 +1418,7 @@ begin
       // and get result
       try
        if mysql_stmt_fetch_column(AStmt, ABind, AIdx, 0)<>0 then
-          raise Exception.Create('DB Error');
+          raise Exception.Create('DB Error 2 in GetData_String');
         // Buffer includes null terminator, so take care here below!
         SetLength(Result, ABind.length^);
         SetLength(Result, MultiByteToWideChar(CP_UTF8, 0, ABind.buffer, ABind.length^, @Result[1], ABind.length^));
@@ -1444,7 +1444,7 @@ begin
     ABind.is_null := @IsNull;
     ABind.is_unsigned := true;
     if mysql_stmt_fetch_column(AStmt, ABind, AIdx, 0)<>0 then
-      raise Exception.Create('DB Error');
+      raise Exception.Create('DB Error in GetData_UInt64');
   finally
     FreeMem(ABind);
   end;
@@ -1929,7 +1929,7 @@ begin
     // and get result
     try
      if mysql_stmt_fetch_column(AStmt, ABind, AIdx, 0)<>0 then
-        raise Exception.Create('DB Error');
+        raise Exception.Create('DB Error in GetData_String');
       // Buffer includes null terminator, so take care here below!
       SetLength(Result, ABind.length^);
       SetLength(Result, MultiByteToWideChar(CP_UTF8, 0, ABind.buffer, ABind.length^, @Result[1], ABind.length^));
@@ -2004,7 +2004,7 @@ begin
         GetMem(ABind.buffer, FDataSize);
         // and get result
          if mysql_stmt_fetch_column(AStmt, ABind, AIdx, 0)<>0 then
-            raise Exception.Create('DB Error');
+            raise Exception.Create('DB Error in GetData_BlobRef');
       end;
       cbUseBlob(ABind.buffer, aBind.buffer_length, MemoryOwnerShipTaken);
     finally
