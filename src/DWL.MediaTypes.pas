@@ -26,6 +26,7 @@ const
   MEDIA_TYPE_PNG = 'image/png';
   MEDIA_TYPE_PLAIN = 'text/plain';
   MEDIA_TYPE_X_WWW_FORM_URLENCODED = 'application/x-www-form-urlencoded';
+  MEDIA_TYPE_XML = 'application/xml';
   MEDIA_TYPE_MULTIPART_MIXED='multipart/mixed';
   MEDIA_TYPE_MULTIPART_ALTERNATIVE='multipart/alternative';
   MEDIA_TYPE_TAR_GZIP='application/tar+gzip';

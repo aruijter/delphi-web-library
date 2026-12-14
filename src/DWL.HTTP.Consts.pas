@@ -13,6 +13,7 @@ const
 
   EXPECT_100_CONTINUE = '100-continue';
 
+  HTTP_FIELD_ACCEPT = 'Accept';
   HTTP_FIELD_AUTHORIZATION = 'Authorization';
   HTTP_FIELD_CACHE_CONTROL = 'Cache-Control';
   HTTP_FIELD_CONNECTION = 'Connection';
